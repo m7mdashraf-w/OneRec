@@ -4,6 +4,14 @@ A screen recorder for Samsung phones that do not ship Samsung's own.
 
 Some Galaxy models leave the firmware's screen recorder switched off, and there is no tile to add and nothing on Galaxy Store to install. OneRec fills that gap with the same three things Samsung's recorder gives you: a **Quick Settings tile**, a **small floating panel while recording**, and **stop, pause/resume and a microphone switch** that work during the recording.
 
+![Recording, with the floating panel](screenshots/recording.png)
+
+The panel sits over whatever you are recording. Microphone on, ready to pause, stop at the bottom:
+
+| Paused | Microphone off |
+| --- | --- |
+| ![Paused](screenshots/paused.png) | ![Microphone off](screenshots/mic-off.png) |
+
 ## What it does
 
 - **Starts from the panel.** OneRec registers a Quick Settings tile, so recording starts from the same place as every other toggle.
