@@ -204,7 +204,8 @@ public class MainActivity extends Activity {
         sb.append("- Recordings land in the Gallery, in Movies/OneRec.\n");
         sb.append("- Android asks for capture permission every time a recording starts. "
                 + "Only a recorder built into the firmware escapes that prompt.\n");
-        sb.append("- The panel is dragged by its grip; the three buttons are stop and save, pause/resume, microphone.");
+        sb.append("- The panel is dragged by its handle. Top to bottom: microphone, pen, pause/resume, stop and save.");
+        sb.append("\n- Tap the pen to draw on the screen while recording; tap it again to erase and give touch back. Long-press it for colour and thickness.");
         hints.setText(sb.toString());
     }
 

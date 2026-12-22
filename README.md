@@ -6,7 +6,15 @@ Some Galaxy models leave the firmware's screen recorder switched off. There is n
 
 The panel is vertical and sits over whatever you are recording: drag handle, microphone, pen, pause, stop and save. Icons only, and each state reads from the icon itself rather than from colour.
 
-![Pen colour and thickness](screenshots/pen-options.png)
+![A frame from an actual recording, with two strokes drawn on the screen](screenshots/drawing.png)
+
+That is a frame taken from the MP4 itself, not a screenshot: what you draw with the pen is on the screen, so it is in the video.
+
+| Paused | Microphone off | Pen colour and thickness |
+| --- | --- | --- |
+| ![Paused](screenshots/paused.png) | ![Microphone off](screenshots/mic-off.png) | ![Pen options](screenshots/pen-options.png) |
+
+The panel alone, all four buttons: ![The panel](screenshots/panel.png)
 
 ## What it does
 
