@@ -98,6 +98,7 @@ public class RecorderService extends Service {
     private Thread videoThread;
     private Thread audioThread;
     private OverlayPanel panel;
+    private PenOverlay pen;
     private final Handler main = new Handler(Looper.getMainLooper());
 
     private static class Sample {
@@ -571,6 +572,10 @@ public class RecorderService extends Service {
             panel.hide();
             panel = null;
         }
+        if (pen != null) {
+            pen.remove();
+            pen = null;
+        }
         running = false;
     }
 
@@ -685,10 +690,25 @@ public class RecorderService extends Service {
             return;
         }
         try {
+            pen = new PenOverlay(this);
+            pen.add();
             panel = new OverlayPanel(this, new OverlayPanel.Listener() {
                 @Override public void onStop() { stopRecording(); }
                 @Override public void onTogglePause() { togglePause(); }
                 @Override public void onToggleMic() { toggleMic(); }
+                @Override public void onTogglePen() {
+                    if (pen != null) {
+                        pen.toggle();
+                        if (panel != null) {
+                            panel.setDrawing(pen.isDrawing());
+                        }
+                    }
+                }
+                @Override public void onPenOptions() {
+                    if (pen != null) {
+                        pen.showOptions();
+                    }
+                }
             }, audioEnabled);
             panel.show();
         } catch (Throwable t) {

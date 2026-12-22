@@ -24,6 +24,8 @@ public class OverlayPanel {
         void onStop();
         void onTogglePause();
         void onToggleMic();
+        void onTogglePen();
+        void onPenOptions();
     }
 
     private final Context ctx;
@@ -35,6 +37,7 @@ public class OverlayPanel {
     private WindowManager.LayoutParams lp;
     private ImageView pauseBtn;
     private ImageView micBtn;
+    private ImageView penBtn;
 
     public OverlayPanel(Context ctx, Listener listener, boolean micAvailable) {
         this.ctx = ctx;
@@ -90,6 +93,17 @@ public class OverlayPanel {
             @Override public void onClick(View v) { listener.onToggleMic(); }
         });
 
+        penBtn = icon(R.drawable.ic_pen, "Draw on the screen", dp(34), dp(34));
+        penBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { listener.onTogglePen(); }
+        });
+        penBtn.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override public boolean onLongClick(View v) {
+                listener.onPenOptions();
+                return true;
+            }
+        });
+
         pauseBtn = icon(R.drawable.ic_pause, "Pause", dp(34), dp(34));
         pauseBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { listener.onTogglePause(); }
@@ -102,6 +116,7 @@ public class OverlayPanel {
 
         root.addView(grip);
         root.addView(micBtn);
+        root.addView(penBtn);
         root.addView(pauseBtn);
         root.addView(stop);
 
@@ -133,6 +148,13 @@ public class OverlayPanel {
         if (micBtn != null) {
             micBtn.setImageResource(m ? R.drawable.ic_mic_off : R.drawable.ic_mic);
             micBtn.setContentDescription(m ? "Microphone off" : "Microphone on");
+        }
+    }
+
+    public void setDrawing(boolean on) {
+        if (penBtn != null) {
+            penBtn.setImageResource(on ? R.drawable.ic_pen_on : R.drawable.ic_pen);
+            penBtn.setContentDescription(on ? "Drawing on, tap to erase" : "Draw on the screen");
         }
     }
 
