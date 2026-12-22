@@ -7,7 +7,7 @@ Some Galaxy models leave the firmware's screen recorder switched off, and there 
 ## What it does
 
 - **Starts from the panel.** OneRec registers a Quick Settings tile, so recording starts from the same place as every other toggle.
-- **A floating panel with three icon buttons.** Stop and save, pause/resume, microphone on/off. No words, and each state is carried by the icon itself: bars for pause, a triangle for resume, a mic for on, a slashed mic for off. The panel is small and is dragged out of the way by its grip, so it does not sit over what you are recording.
+- **A small vertical floating panel.** Three icon buttons, no words, stacked top to bottom: microphone on/off, pause/resume, stop and save. Each state is carried by the icon itself: a mic and a slashed mic, bars for pause and a triangle for resume, so it reads without relying on colour. Drag it by the handle above the buttons and it stays where you put it, remembered for the next recording.
 - **The microphone can be switched during a recording.** That is the part a stock MediaRecorder cannot do: the audio track stays continuous and simply goes silent, so muting and unmuting never breaks the file.
 - **Pause and resume during a recording.** The video freezes and the timeline continues where you left it.
 - **Saved where the Gallery sees it.** Files land in `Movies/OneRec`, named `OneRec_YYYYMMDD_HHMMSS.mp4`.
