@@ -88,9 +88,6 @@ public class PenOverlay {
     }
 
     public void showOptions() {
-        if (view == null) {
-            return;
-        }
         final int[] colors = {
                 Color.parseColor("#FFFF3B30"), // red
                 Color.parseColor("#FFFFD60A"), // yellow
@@ -101,69 +98,90 @@ public class PenOverlay {
         };
         final int[] widths = {dp(3), dp(6), dp(10), dp(16)};
 
+        int selColor = prefs.getInt("color", colors[0]);
+        int selWidth = prefs.getInt("width", widths[1]);
+
         LinearLayout root = new LinearLayout(ctx);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(16), dp(20), dp(8));
+        root.setPadding(dp(20), dp(14), dp(20), dp(6));
 
         TextView title = new TextView(ctx);
         title.setText("Pen");
-        title.setTextSize(17f);
+        title.setTextSize(18f);
         root.addView(title);
+
+        final PenView preview = new PenView(ctx);
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(64));
+        pp.topMargin = dp(10);
+        preview.setLayoutParams(pp);
+        GradientDrawable pbg = new GradientDrawable();
+        pbg.setColor(Color.parseColor("#3DFFFFFF"));
+        pbg.setCornerRadius(dp(10));
+        preview.setBackground(pbg);
+        preview.setPreview(true);
+        preview.setColor(selColor);
+        preview.setStrokeWidth(selWidth);
+        root.addView(preview);
 
         TextView colorLabel = new TextView(ctx);
         colorLabel.setText("Colour");
-        colorLabel.setPadding(0, dp(14), 0, dp(8));
+        colorLabel.setPadding(0, dp(14), 0, dp(6));
         root.addView(colorLabel);
 
-        LinearLayout row = new LinearLayout(ctx);
+        final LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
+        final java.util.List<View> swatches = new ArrayList<>();
         for (final int c : colors) {
             View swatch = new View(ctx);
-            GradientDrawable g = new GradientDrawable();
-            g.setShape(GradientDrawable.OVAL);
-            g.setColor(c);
-            g.setStroke(dp(2), Color.parseColor("#66FFFFFF"));
-            swatch.setBackground(g);
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(38), dp(38));
-            p.rightMargin = dp(12);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(44), dp(44));
+            p.rightMargin = dp(10);
             swatch.setLayoutParams(p);
+            swatch.setTag(c);
             swatch.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    view.setColor(c);
+                    selColorSet(preview, swatches, c);
                     prefs.edit().putInt("color", c).apply();
+                    if (view != null) {
+                        view.setColor(c);
+                    }
                 }
             });
+            swatches.add(swatch);
             row.addView(swatch);
         }
         root.addView(row);
 
         TextView widthLabel = new TextView(ctx);
         widthLabel.setText("Thickness");
-        widthLabel.setPadding(0, dp(18), 0, dp(8));
+        widthLabel.setPadding(0, dp(16), 0, dp(6));
         root.addView(widthLabel);
 
-        LinearLayout row2 = new LinearLayout(ctx);
+        final LinearLayout row2 = new LinearLayout(ctx);
         row2.setOrientation(LinearLayout.HORIZONTAL);
+        final java.util.List<View> dots = new ArrayList<>();
         for (final int w : widths) {
-            View dot = new View(ctx);
-            GradientDrawable g = new GradientDrawable();
-            g.setShape(GradientDrawable.OVAL);
-            g.setColor(Color.parseColor("#FFEDEDED"));
-            dot.setBackground(g);
-            int size = dp(10) + w;
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(size, size);
-            p.rightMargin = dp(22);
-            p.gravity = Gravity.CENTER_VERTICAL;
-            dot.setLayoutParams(p);
-            dot.setOnClickListener(new View.OnClickListener() {
+            View cell = new View(ctx);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(48), dp(48));
+            p.rightMargin = dp(14);
+            cell.setLayoutParams(p);
+            cell.setTag(w);
+            cell.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    view.setStrokeWidth(w);
+                    selWidthSet(preview, dots, w);
                     prefs.edit().putInt("width", w).apply();
+                    if (view != null) {
+                        view.setStrokeWidth(w);
+                    }
                 }
             });
-            row2.addView(dot);
+            dots.add(cell);
+            row2.addView(cell);
         }
         root.addView(row2);
+
+        paintSwatches(swatches, selColor);
+        paintDots(dots, selWidth, selColor);
 
         AlertDialog.Builder b = new AlertDialog.Builder(new android.view.ContextThemeWrapper(
                 ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert));
@@ -172,12 +190,73 @@ public class PenOverlay {
             @Override public void onClick(DialogInterface d, int which) { d.dismiss(); }
         });
         AlertDialog dialog = b.create();
+        dialog.setCanceledOnTouchOutside(true);
         if (dialog.getWindow() != null) {
             dialog.getWindow().setType(Build.VERSION.SDK_INT >= 26
                     ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                     : WindowManager.LayoutParams.TYPE_PHONE);
         }
         dialog.show();
+    }
+
+    private void selColorSet(PenView preview, java.util.List<View> swatches, int c) {
+        preview.setColor(c);
+        paintSwatches(swatches, c);
+        paintDots(null, -1, c);
+    }
+
+    private void selWidthSet(PenView preview, java.util.List<View> dots, int w) {
+        preview.setStrokeWidth(w);
+        paintDots(dots, w, -1);
+    }
+
+    private void paintSwatches(java.util.List<View> swatches, int selected) {
+        for (View v : swatches) {
+            int c = (Integer) v.getTag();
+            GradientDrawable g = new GradientDrawable();
+            g.setShape(GradientDrawable.OVAL);
+            g.setColor(c);
+            boolean on = c == selected;
+            g.setStroke(on ? dp(4) : dp(1),
+                    on ? Color.parseColor("#FFFFFFFF") : Color.parseColor("#40FFFFFF"));
+            v.setBackground(g);
+            v.setAlpha(on ? 1f : 0.8f);
+            v.setScaleX(on ? 1.12f : 1f);
+            v.setScaleY(on ? 1.12f : 1f);
+        }
+    }
+
+    private void paintDots(java.util.List<View> dots, int selectedWidth, int color) {
+        if (dots == null) {
+            return;
+        }
+        for (View v : dots) {
+            int w = (Integer) v.getTag();
+            GradientDrawable ring = new GradientDrawable();
+            ring.setShape(GradientDrawable.OVAL);
+            boolean on = w == selectedWidth;
+            ring.setColor(Color.parseColor("#00000000"));
+            ring.setStroke(on ? dp(3) : dp(1),
+                    on ? Color.parseColor("#FFFFFFFF") : Color.parseColor("#33FFFFFF"));
+            v.setBackground(ring);
+            v.setForeground(null);
+            GradientDrawable line = new GradientDrawable();
+            line.setShape(GradientDrawable.RECTANGLE);
+            int lw = dp(30), lh = Math.max(dp(2), w);
+            line.setCornerRadius(lh / 2f);
+            line.setColor(color == -1 ? Color.parseColor("#FFEDEDED") : color);
+            int l = (dp(48) - lw) / 2, t = (dp(48) - lh) / 2;
+            v.setForeground(new android.graphics.drawable.InsetDrawable(line, l, t, l, t));
+        }
+    }
+
+    private android.graphics.drawable.Drawable dotDrawable(int size, int color) {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(color);
+        android.graphics.drawable.InsetDrawable in =
+                new android.graphics.drawable.InsetDrawable(g, (dp(48) - size) / 2, (dp(48) - size) / 2, (dp(48) - size) / 2, (dp(48) - size) / 2);
+        return in;
     }
 
     public void remove() {
@@ -210,6 +289,7 @@ public class PenOverlay {
         private Stroke current;
         private int color = Color.RED;
         private float width = 6f;
+        private boolean previewMode;
 
         PenView(Context c) {
             super(c);
@@ -219,9 +299,11 @@ public class PenOverlay {
             setBackgroundColor(Color.TRANSPARENT);
         }
 
-        void setColor(int c) { color = c; }
+        void setColor(int c) { color = c; invalidate(); }
 
-        void setStrokeWidth(float w) { width = w; }
+        void setPreview(boolean p) { previewMode = p; }
+
+        void setStrokeWidth(float w) { width = w; invalidate(); }
 
         void clear() {
             strokes.clear();
@@ -231,6 +313,17 @@ public class PenOverlay {
 
         @Override
         protected void onDraw(Canvas canvas) {
+            if (previewMode) {
+                paint.setColor(color);
+                paint.setStrokeWidth(width);
+                Path p = new Path();
+                float h = getHeight();
+                p.moveTo(getWidth() * 0.08f, h * 0.7f);
+                p.cubicTo(getWidth() * 0.3f, h * 0.05f, getWidth() * 0.45f, h * 0.95f, getWidth() * 0.62f, h * 0.5f);
+                p.cubicTo(getWidth() * 0.75f, h * 0.2f, getWidth() * 0.85f, h * 0.6f, getWidth() * 0.92f, h * 0.35f);
+                canvas.drawPath(p, paint);
+                return;
+            }
             for (Stroke s : strokes) {
                 paint.setColor(s.color);
                 paint.setStrokeWidth(s.width);

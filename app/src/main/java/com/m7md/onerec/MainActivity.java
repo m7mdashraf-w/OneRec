@@ -103,6 +103,14 @@ public class MainActivity extends Activity {
         });
         root.addView(overlay);
 
+        Button penOptions = button("Pen colour and thickness");
+        penOptions.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                new PenOverlay(MainActivity.this).showOptions();
+            }
+        });
+        root.addView(penOptions);
+
         Button qs = button("How to put it in the Quick Settings panel");
         qs.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
