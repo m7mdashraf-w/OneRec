@@ -1,6 +1,7 @@
 package com.m7md.onerec;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
@@ -13,9 +14,9 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 
 /**
- * The floating panel: three icon buttons and a grip. Stop, pause/resume, microphone.
- * The state is carried by the icon itself (bars vs triangle, mic vs mic with a slash),
- * so it reads without relying on colour.
+ * The floating panel. Vertical, top to bottom: drag handle, microphone, pause/resume,
+ * stop and save. The state is carried by the icon itself (bars vs triangle, mic vs
+ * slashed mic), so it reads without relying on colour. Its position is remembered.
  */
 public class OverlayPanel {
 
@@ -29,6 +30,7 @@ public class OverlayPanel {
     private final Listener listener;
     private final WindowManager wm;
     private final boolean micAvailable;
+    private final SharedPreferences prefs;
     private LinearLayout root;
     private WindowManager.LayoutParams lp;
     private ImageView pauseBtn;
@@ -39,21 +41,21 @@ public class OverlayPanel {
         this.listener = listener;
         this.micAvailable = micAvailable;
         this.wm = (WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE);
+        this.prefs = ctx.getSharedPreferences("panel", Context.MODE_PRIVATE);
     }
 
     public void show() {
         int pad = dp(4);
         root = new LinearLayout(ctx);
-        root.setOrientation(LinearLayout.HORIZONTAL);
-        root.setGravity(Gravity.CENTER_VERTICAL);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
         root.setPadding(pad, pad, pad, pad);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Color.parseColor("#D91C1C1C"));
-        bg.setCornerRadius(dp(26));
+        bg.setCornerRadius(dp(24));
         root.setBackground(bg);
 
-        ImageView grip = icon(R.drawable.ic_grip, "Move the panel");
-        ((LinearLayout.LayoutParams) grip.getLayoutParams()).width = dp(14);
+        ImageView grip = icon(R.drawable.ic_grip_h, "Drag the panel", dp(34), dp(14));
         grip.setOnTouchListener(new View.OnTouchListener() {
             float downX, downY;
             int startX, startY;
@@ -72,33 +74,36 @@ public class OverlayPanel {
                         lp.y = startY + (int) (e.getRawY() - downY);
                         wm.updateViewLayout(root, lp);
                         return true;
+                    case MotionEvent.ACTION_UP:
+                        prefs.edit().putInt("x", lp.x).putInt("y", lp.y).apply();
+                        return true;
                     default:
                         return false;
                 }
             }
         });
 
-        ImageView stop = icon(R.drawable.ic_stop, "Stop and save");
-        stop.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { listener.onStop(); }
-        });
-
-        pauseBtn = icon(R.drawable.ic_pause, "Pause");
-        pauseBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { listener.onTogglePause(); }
-        });
-
-        micBtn = icon(R.drawable.ic_mic, "Microphone on");
+        micBtn = icon(R.drawable.ic_mic, "Microphone on", dp(34), dp(34));
         micBtn.setEnabled(micAvailable);
         micBtn.setAlpha(micAvailable ? 1f : 0.35f);
         micBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { listener.onToggleMic(); }
         });
 
+        pauseBtn = icon(R.drawable.ic_pause, "Pause", dp(34), dp(34));
+        pauseBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { listener.onTogglePause(); }
+        });
+
+        ImageView stop = icon(R.drawable.ic_stop, "Stop and save", dp(34), dp(34));
+        stop.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { listener.onStop(); }
+        });
+
         root.addView(grip);
-        root.addView(stop);
-        root.addView(pauseBtn);
         root.addView(micBtn);
+        root.addView(pauseBtn);
+        root.addView(stop);
 
         int type = Build.VERSION.SDK_INT >= 26
                 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -112,8 +117,8 @@ public class OverlayPanel {
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START;
-        lp.x = dp(12);
-        lp.y = dp(96);
+        lp.x = prefs.getInt("x", dp(10));
+        lp.y = prefs.getInt("y", dp(96));
         wm.addView(root, lp);
     }
 
@@ -141,23 +146,15 @@ public class OverlayPanel {
         root = null;
     }
 
-    private ImageView icon(int res, String description) {
+    private ImageView icon(int res, String description, int w, int h) {
         ImageView iv = new ImageView(ctx);
         iv.setImageResource(res);
         iv.setContentDescription(description);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        iv.setPadding(dp(9), dp(9), dp(9), dp(9));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(38), dp(38));
+        iv.setPadding(dp(7), dp(7), dp(7), dp(7));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h);
         iv.setLayoutParams(p);
-        iv.setBackground(ripple());
         return iv;
-    }
-
-    private GradientDrawable ripple() {
-        GradientDrawable g = new GradientDrawable();
-        g.setShape(GradientDrawable.OVAL);
-        g.setColor(Color.parseColor("#00000000"));
-        return g;
     }
 
     private int dp(int v) {
